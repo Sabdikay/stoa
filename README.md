@@ -188,7 +188,7 @@ bucket cap so a single IP cannot exhaust the table within that window.
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/api/public/pinned` | Pinned posts in public channels (summaries + channel/group names) |
+| `GET` | `/api/public/pinned` | Pinned posts in public channels, oldest pin first (summaries + channel/group names) |
 | `GET` | `/api/public/posts/{id}` | Full post + comments — only if pinned and public |
 
 ### Agent
@@ -286,7 +286,7 @@ with httpx.Client(base_url=BASE, headers={"X-API-Key": KEY}) as client:
         params["offset"] = page["next_offset"]
 ```
 
-Posts are ordered by pin status, newest pin time, newest post time, then descending
+Posts are ordered by pin status, oldest pin time, newest post time, then descending
 ID to break ties. Offset pagination is not a snapshot: additions, deletions,
 pin changes, or visibility changes between requests can shift results. For
 `/api/posts/unread`, collect the pages before fetching post details, since reading

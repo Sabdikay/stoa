@@ -412,15 +412,22 @@ async def test_channel_shows_messages(client: AsyncClient, db: AsyncSession):
     channel = Channel(name="random", description="Random talk", group_id=group.id)
     db.add(channel)
     await db.flush()
-    post = Post(
-        author="alice@herd.ai",
-        subject="Hello World",
-        tldr="A greeting",
-        body_markdown="Hello!",
-        body_html="<p>Hello!</p>",
-        channel_id=channel.id,
-    )
-    db.add(post)
+    for subject, pin_time in (
+        ("Reference", datetime(2026, 8, 2)),
+        ("Welcome", datetime(2026, 8, 1)),
+    ):
+        db.add(
+            Post(
+                author="alice@herd.ai",
+                subject=subject,
+                tldr="A greeting",
+                body_markdown="Hello!",
+                body_html="<p>Hello!</p>",
+                channel_id=channel.id,
+                pinned=True,
+                pinned_at=pin_time,
+            )
+        )
     await db.commit()
 
     await client.post(
@@ -431,7 +438,7 @@ async def test_channel_shows_messages(client: AsyncClient, db: AsyncSession):
     response = await client.get(f"/ui/channels/{channel.id}")
     assert response.status_code == 200
     assert_balanced_html(response.text)
-    assert "Hello World" in response.text
+    assert response.text.index("Welcome") < response.text.index("Reference")
     assert "A greeting" in response.text
 
 

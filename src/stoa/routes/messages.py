@@ -113,7 +113,7 @@ async def list_channel_messages(
         query = query.where(Post.timestamp > since)
 
     result = await db.execute(
-        query.order_by(Post.pinned.desc(), Post.pinned_at.desc(), Post.timestamp.desc())
+        query.order_by(Post.pinned.desc(), Post.pinned_at.asc(), Post.timestamp.desc())
         .offset(offset)
         .limit(limit)
     )

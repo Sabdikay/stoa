@@ -366,27 +366,28 @@ class TestPin:
         )
         assert response.status_code == 403
 
-    async def test_pinned_post_appears_first_in_listing(
+    async def test_pins_are_listed_in_pin_order_before_newest_unpinned_posts(
         self, client: AsyncClient, admin_headers: dict
     ) -> None:
-        """Pinned posts appear before unpinned ones in listings."""
-        # Create two posts
-        post1_id = await _create_post(client, "First Post", "Body 1")
-        post2_id = await _create_post(client, "Second Post", "Body 2")
+        welcome = await _create_post(client, "Welcome", "Welcome message")
+        reference = await _create_post(client, "Reference", "Reference material")
+        older = await _create_post(client, "Older discussion", "First discussion")
+        newer = await _create_post(client, "Newer discussion", "Next discussion")
+        for post_id in (welcome, reference):
+            response = await client.patch(
+                f"/api/posts/{post_id}/manage",
+                json={"pinned": True},
+                headers={**ALICE_HEADERS, **admin_headers},
+            )
+            assert response.status_code == 200
 
-        # Pin the second one (older by creation order, but pinned should be first)
-        await client.patch(
-            f"/api/posts/{post2_id}/manage",
-            json={"pinned": True},
-            headers={**ALICE_HEADERS, **admin_headers},
-        )
-
-        response = await client.get("/api/posts", headers=ALICE_HEADERS)
-        posts = response.json()["posts"]
-        assert posts[0]["id"] == post2_id
-        assert posts[0]["pinned"] is True
-        assert posts[1]["id"] == post1_id
-        assert posts[1]["pinned"] is False
+        channel_id = await provision_channel(client, ALICE_HEADERS)
+        for path in ("/api/posts", "/api/posts/unread", f"/api/channels/{channel_id}/messages"):
+            response = await client.get(path, headers=ALICE_HEADERS)
+            assert response.status_code == 200
+            listing = response.json()
+            posts = listing["posts"] if path.startswith("/api/posts") else listing
+            assert [post["id"] for post in posts] == [welcome, reference, newer, older], path
 
     async def test_unpin_post(self, client: AsyncClient, admin_headers: dict) -> None:
         """Admin can unpin a post → pinned=False, pinned_at=None."""

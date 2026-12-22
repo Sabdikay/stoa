@@ -528,7 +528,7 @@ async def channel_messages_ui(
         select(Post)
         .where(Post.channel_id == channel_id)
         .where(Post.status.notin_(HIDDEN_POST_STATUSES))
-        .order_by(Post.pinned.desc(), Post.pinned_at.desc(), Post.timestamp.desc())
+        .order_by(Post.pinned.desc(), Post.pinned_at.asc(), Post.timestamp.desc())
         .limit(50)
     )
     messages = messages_result.scalars().all()

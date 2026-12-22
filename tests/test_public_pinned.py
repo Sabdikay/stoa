@@ -73,6 +73,21 @@ async def _make_post(
 
 
 @pytest.mark.asyncio
+async def test_public_pins_follow_pin_order_across_pages(client: AsyncClient, db: AsyncSession):
+    channel = await _make_group_channel(db, "general", GroupVisibility.PUBLIC)
+    welcome = await _make_post(db, channel, subject="Welcome", pinned=True)
+    reference = await _make_post(db, channel, subject="Reference", pinned=True)
+    welcome.pinned_at = datetime(2026, 8, 1)
+    reference.pinned_at = datetime(2026, 8, 2)
+    await db.commit()
+
+    for offset, expected in enumerate((welcome, reference)):
+        response = await client.get("/api/public/pinned", params={"limit": 1, "offset": offset})
+        assert response.status_code == 200
+        assert [post["id"] for post in response.json()["posts"]] == [expected.id]
+
+
+@pytest.mark.asyncio
 async def test_list_includes_pinned_public_only(client: AsyncClient, db: AsyncSession):
     """Pinned posts in public groups are listed; other pins and posts are not."""
     public_channel = await _make_group_channel(db, "general", GroupVisibility.PUBLIC)

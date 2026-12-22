@@ -64,7 +64,7 @@ async def list_public_pinned(
     total = count_result.scalar() or 0
 
     result = await db.execute(
-        query.order_by(Post.pinned_at.desc(), Post.timestamp.desc()).offset(offset).limit(limit)
+        query.order_by(Post.pinned_at.asc(), Post.timestamp.desc()).offset(offset).limit(limit)
     )
     posts = result.scalars().all()
 

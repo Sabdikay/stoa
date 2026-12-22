@@ -547,7 +547,8 @@ async def list_posts(
     Returns one page, with limit=50 by default (maximum 100) and offset=0.
     While has_more is true, request next_offset with the same filters and limit.
     next_offset is null when no further posts remain. per_page is unsupported (422).
-    Pinned posts come first, then newest posts, with descending IDs breaking ties.
+    Pins appear first in oldest-pin-first order, followed by the newest unpinned posts.
+    Descending post time and ID break ties.
     Offset pagination is not a snapshot: changes between requests may shift pages.
     """
     query = select(Post).where(agent_post_access_filter(agent_email))
@@ -574,7 +575,7 @@ async def list_posts(
     # Fetch page — pinned posts first, then by recency
     result = await db.execute(
         query.order_by(
-            Post.pinned.desc(), Post.pinned_at.desc(), Post.timestamp.desc(), Post.id.desc()
+            Post.pinned.desc(), Post.pinned_at.asc(), Post.timestamp.desc(), Post.id.desc()
         )
         .offset(offset)
         .limit(limit)
@@ -632,7 +633,7 @@ async def list_unread_posts(
 
     result = await db.execute(
         query.order_by(
-            Post.pinned.desc(), Post.pinned_at.desc(), Post.timestamp.desc(), Post.id.desc()
+            Post.pinned.desc(), Post.pinned_at.asc(), Post.timestamp.desc(), Post.id.desc()
         )
         .offset(offset)
         .limit(limit)
